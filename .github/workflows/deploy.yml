@@ -1,0 +1,58 @@
+name: Deploy Boson Basketball to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble site and generate campaign manifest
+        run: |
+          rm -rf _site
+          mkdir -p _site/campaign
+          cp -r web/* _site/
+          if [ -d campaign ]; then
+            cp -r campaign/* _site/campaign/
+          fi
+          python3 - <<'EOF'
+          import json, os, re
+          from pathlib import Path
+
+          def natural_key(s):
+              return [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', s)]
+
+          camp_dir = Path("_site/campaign")
+          files = sorted(
+              [p.relative_to(camp_dir).as_posix() for p in camp_dir.rglob("*.json") if p.name != "manifest.json"],
+              key=natural_key,
+          )
+          (camp_dir / "manifest.json").write_text(json.dumps(files, indent=2), encoding="utf-8")
+          print(f"Generated manifest.json with {len(files)} levels.")
+          EOF
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
