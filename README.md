@@ -27,7 +27,7 @@
 conda create -n boson_basketball python=3.11 numpy pygame -y
 conda activate boson_basketball
 python main.py
-
+```
 
 ## Controls
 
@@ -74,7 +74,7 @@ boson-basketball/
 ├── test_campaign.py    # Automated regression runner for saved solutions
 ├── campaign/           # Chapter folders containing level .json files
 └── custom_levels/      # User-created levels exported from the editor
-
+```
 ## Underlying Physics
 
 The simulation runs in `physics.py` using screen coordinates (**+x right, +y down**). Each frame is integrated using **4 sub-steps** (`sub_steps = 4`) for stable wall collisions.
