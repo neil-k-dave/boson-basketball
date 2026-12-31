@@ -176,6 +176,7 @@ export class Particle {
   update(emitters, walls, dt = 1.0, softening = 25.0, subSteps = 4) {
     this.prevPos = { ...this.pos };
     const subDt = dt / subSteps;
+    let bounced = false;
 
     for (let s = 0; s < subSteps; s++) {
       let ax = 0, ay = 0;
@@ -207,7 +208,11 @@ export class Particle {
       this.pos.x += this.vel.x * subDt;
       this.pos.y += this.vel.y * subDt;
 
-      for (const w of walls) w.resolveCollision(this);
+      for (const w of walls) {
+        if (w.resolveCollision(this)) bounced = true;
+      }
     }
+    return bounced;
   }
+
 }
