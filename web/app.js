@@ -139,6 +139,9 @@ function setScreen(next) {
   if (next === "PLAY" || next === "EDITOR") {
     hudTitle.textContent = `${next} • ${currentLevelName.replace(".json", "")}`;
     updateHud();
+  } else {
+    sfx.stopContinuous();
+	sfx.updateFieldHum(0, false);
   }
 }
 
@@ -178,6 +181,7 @@ function resetSim() {
   simulating = false;
   hasStarted = false;
   won = false;
+  sfx.stopContinuous();
   btnPlay.textContent = "Play [Space]";
 }
 
@@ -602,6 +606,8 @@ window.addEventListener("keydown", (e) => {
     if (simulating) {
       hasStarted = true;
       sfx.playLaunch();
+    } else {
+      sfx.stopContinuous();
     }
     btnPlay.textContent = simulating ? "Pause [Space]" : "Play [Space]";
     return;
@@ -726,6 +732,8 @@ btnPlay.onclick = () => {
   if (simulating) {
     hasStarted = true;
     sfx.playLaunch();
+  } else {
+    sfx.stopContinuous();
   }
   btnPlay.textContent = simulating ? "Pause [Space]" : "Play [Space]";
 };
@@ -775,9 +783,14 @@ btnDownload.onclick = () => {
 // --- Render Loop ---
 function loop() {
   animTick++;
+  const inGame = screen === "PLAY" || screen === "EDITOR";
+  sfx.updateFieldHum(emitters.length, inGame);
+
   if ((screen === "PLAY" || screen === "EDITOR") && simulating && !won) {
     const bounced = particle.update(emitters, walls, 1.0, 25.0, 4);
-    if (bounced) sfx.playBounce(Math.hypot(particle.vel.x, particle.vel.y));
+    const speed = Math.hypot(particle.vel.x, particle.vel.y);
+    if (bounced) sfx.playBounce(speed);
+    sfx.updateMotion(particle.vel.x, particle.vel.y, true);
     trail.push({ ...particle.pos });
     if (hoop.checkScore(particle)) {
       won = true;
@@ -785,7 +798,10 @@ function loop() {
       btnPlay.textContent = (screen === "PLAY" && returnScreen === "LEVELS") ? "Next Level [Space]" : "Play [Space]";
       setStatus(returnScreen === "LEVELS" ? "GOAL SCORED! Press Space for next level" : "GOAL SCORED!");
     }
+  } else {
+    sfx.updateMotion(0, 0, false);
   }
+
 
   ctx.fillStyle = "#050508";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
